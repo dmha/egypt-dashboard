@@ -2530,6 +2530,10 @@ section.start a {
   .brand .w {
     position: relative;
   }
+  .brand b {
+    flex: 1 0 100%;
+    padding-inline-end: 110px;
+  }
   .brand a.go {
     position: absolute;
     top: 8px;
