@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import type { Origin } from '../model/types';
 
 const whole = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
@@ -7,20 +8,37 @@ export const NONE = 'No data';
 export const count = (v: number | null) => (v === null ? NONE : whole.format(v));
 export const plain = (v: number | null) => (v === null ? '' : fine.format(v));
 
-export function egp(v: number | null): string {
-  if (v === null) return NONE;
-  return `${v < 0 && Math.round(v) !== 0 ? '−' : ''}EGP ${whole.format(Math.abs(v))}`;
+export interface MoneyFormat {
+  currency: string;
+  /** EGP 1,250. Prices keep their decimals. */
+  price: (v: number) => string;
+  full: (v: number | null) => string;
+  /** Large amounts in a small space: EGP 1.25m, EGP 84k. */
+  short: (v: number | null) => string;
+  /** The same without the currency, for the chart axis. */
+  bare: (v: number) => string;
 }
 
-/** Large amounts in a small space: EGP 1.25m, EGP 84k. */
-export function shortEgp(v: number | null): string {
-  if (v === null) return NONE;
-  const size = Math.abs(v);
-  const sign = v < 0 ? '−' : '';
-  if (size >= 999_500) return `${sign}EGP ${fine.format(size / 1e6)}m`;
-  if (size >= 9_995) return `${sign}EGP ${whole.format(size / 1e3)}k`;
-  return egp(v);
+export function moneyFormat(currency: string): MoneyFormat {
+  const sign = (v: number) => (v < 0 && Math.round(v) !== 0 ? '−' : '');
+  const amount = (v: number) => {
+    const size = Math.abs(v);
+    if (size >= 999_500) return `${fine.format(size / 1e6)}m`;
+    if (size >= 9_995) return `${whole.format(size / 1e3)}k`;
+    return whole.format(size);
+  };
+  return {
+    currency,
+    price: (v) => `${currency} ${Number.isInteger(v) ? whole.format(v) : v.toFixed(2)}`,
+    full: (v) => (v === null ? NONE : `${sign(v)}${currency} ${whole.format(Math.abs(v))}`),
+    short: (v) => (v === null ? NONE : `${sign(v)}${currency} ${amount(v)}`),
+    bare: amount,
+  };
 }
+
+const MoneyContext = createContext(moneyFormat('EGP'));
+export const MoneyProvider = MoneyContext.Provider;
+export const useMoney = () => useContext(MoneyContext);
 
 /** 0.053 becomes +5.3%. */
 export function change(v: number | null): string {

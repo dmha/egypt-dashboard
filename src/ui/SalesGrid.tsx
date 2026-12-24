@@ -2,19 +2,19 @@ import { useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } fr
 import { addWeek, rowKey, setCells, type CellChange } from '../model/edit';
 import { sum } from '../model/metrics';
 import { isPercent, parseNumber } from '../model/numbers';
-import type { Dataset, Measure, SalesRow } from '../model/types';
+import { MEASURES, type Dataset, type Measure, type SalesRow } from '../model/types';
 import { shortDate } from '../model/weeks';
 import { count, percent, plain } from './format';
 import { Segment } from './parts';
 
-const MEASURE_TABS = [
-  ['sales', 'Sales, EGP'],
-  ['plan', 'Plan, EGP'],
-  ['units', 'Units'],
-  ['inStockPct', 'In stock, %'],
-  ['adSpend', 'Ads, EGP'],
-] as const satisfies readonly (readonly [Measure, string])[];
-const MEASURE_NAME = Object.fromEntries(MEASURE_TABS) as Record<Measure, string>;
+const tabs = (currency: string) =>
+  [
+    ['sales', `Sales, ${currency}`],
+    ['plan', `Plan, ${currency}`],
+    ['units', 'Units'],
+    ['inStockPct', 'In stock, %'],
+    ['adSpend', `Ads, ${currency}`],
+  ] as const satisfies readonly (readonly [Measure, string])[];
 const WEEKS_SHOWN = 6;
 const WEEKS_ON_A_PHONE = 3;
 
@@ -25,6 +25,7 @@ interface Props {
 }
 
 export function SalesGrid({ data, onChange, onProblem }: Props) {
+  const measures = tabs(data.settings.currency);
   const [measure, setMeasure] = useState<Measure>('sales');
   const [channelId, setChannelId] = useState('');
   /** How many pages back from the latest week. */
@@ -32,6 +33,7 @@ export function SalesGrid({ data, onChange, onProblem }: Props) {
   const [size] = useState(() => (window.innerWidth < 640 ? WEEKS_ON_A_PHONE : WEEKS_SHOWN));
   const table = useRef<HTMLTableElement>(null);
 
+  const measureName = measures.find(([key]) => key === measure)![1];
   const pages = Math.max(1, Math.ceil(data.weeks.length / size));
   const page = Math.min(back, pages - 1);
   const end = data.weeks.length - page * size;
@@ -119,7 +121,7 @@ export function SalesGrid({ data, onChange, onProblem }: Props) {
           small
           value={measure}
           onChange={setMeasure}
-          options={MEASURE_TABS}
+          options={measures}
         />
         <label>
           Channel
@@ -158,7 +160,7 @@ export function SalesGrid({ data, onChange, onProblem }: Props) {
       </div>
       <div className="scroll">
         <table className="edit" ref={table}>
-          <caption className="vh">{MEASURE_NAME[measure]} by channel, product and week</caption>
+          <caption className="vh">{measureName} by channel, product and week</caption>
           <thead>
             <tr>
               <th scope="col">Week of</th>
@@ -197,7 +199,7 @@ export function SalesGrid({ data, onChange, onProblem }: Props) {
                             <Cell
                               key={`${measure}|${week}`}
                               at={`${row}-${col}`}
-                              label={`${MEASURE_NAME[measure]}, ${line.product.name} on ${channel.name}, week of ${shortDate(week)}`}
+                              label={`${measureName}, ${line.product.name} on ${channel.name}, week of ${shortDate(week)}`}
                               value={value}
                               sample={value !== null && !cell!.own.includes(measure)}
                               onCommit={(text) => commit(row, col, text)}
@@ -224,14 +226,18 @@ export function SalesGrid({ data, onChange, onProblem }: Props) {
         </table>
       </div>
       <p className="key">
-        <span>
-          <i className="sw sample" />
-          Sample number
-        </span>
-        <span>
-          <i className="sw own" />
-          Your number
-        </span>
+        {data.rows.some((r) => MEASURES.some((m) => r[m] !== null && !r.own.includes(m))) && (
+          <>
+            <span>
+              <i className="sw sample" />
+              Sample number
+            </span>
+            <span>
+              <i className="sw own" />
+              Your number
+            </span>
+          </>
+        )}
         <span>Enter and the arrow keys move up and down. You can paste a block from a spreadsheet.</span>
       </p>
     </>

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { PLACE_GROUPS, isGap } from '../data/findings';
+import { mineOf, openDoors } from '../model/marketFacts';
 import {
-  LIMITS,
   alerts,
   byChannel,
   byWeek,
   growth,
+  limitsOf,
   originOf,
   selectRows,
   stockGrid,
@@ -17,8 +17,8 @@ import { NO_CHANGE, runScenario, type Assumptions } from '../model/scenario';
 import type { Dataset, Filter, Origin, SalesRow } from '../model/types';
 import { longDate, shortDate } from '../model/weeks';
 import { LineChart } from './LineChart';
-import { NONE, change, egp, percent, shortEgp } from './format';
-import { Box, OriginTag } from './parts';
+import { NONE, change, percent, useMoney, type MoneyFormat } from './format';
+import { Box, EditLink, OriginTag, Tile, showPart } from './parts';
 import { periodText, type SalesFilter } from './salesFilter';
 
 interface Props {
@@ -29,6 +29,8 @@ interface Props {
 }
 
 export function SalesView({ data, choice, onChoice, filter }: Props) {
+  const money = useMoney();
+  const limits = limitsOf(data);
   const rows = useMemo(() => selectRows(data, filter), [data, filter]);
   const summary = useMemo(() => summarise(data, rows), [data, rows]);
   const origin = originOf(rows, ['sales', 'plan', 'units', 'inStockPct', 'adSpend']);
@@ -46,11 +48,13 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
             <p className="top">
               <OriginTag origin={origin} /> {period(filter)}
             </p>
-            <h1 aria-live="polite">{headline(summary, periodText(data, filter, choice.period))}</h1>
+            <h1 aria-live="polite">
+              {salesHeadline(money, summary, periodText(data, filter, choice.period))}
+            </h1>
             {worst && results.length > 1 && (
               <p className="lead">
                 <span dir="auto">{worst.channel.name}</span> is furthest behind plan, by{' '}
-                {egp(-worst.summary.planGap!)}.
+                {money.full(-worst.summary.planGap!)}.
               </p>
             )}
           </div>
@@ -65,7 +69,7 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
                       ? 'These sales are invented.'
                       : 'Some of these numbers are still invented.'}
                   </b>{' '}
-                  They show how the page works and are not Arise’s results.
+                  They show how the page works and are not {mineOf(data.market).name}’s results.
                 </>
               )}{' '}
               <a href="#data">Enter or import your own</a>
@@ -184,20 +188,29 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
         <Tiles data={data} filter={filter} summary={summary} />
         <div className="row">
           <Box
+            id="weeks"
             title="Weekly sales against plan"
-            sub="EGP, by the Sunday each week starts"
+            sub={`${money.currency}, by the Sunday each week starts`}
+            edit={<EditLink to="" what="weekly numbers" />}
             side={<OriginTag origin={originOf(rows, ['sales', 'plan'])} />}
           >
             <LineChart points={byWeek(data, filter)} />
           </Box>
-          <Attention list={alerts(data, filter)} origin={origin} />
+          <Attention
+            list={alerts(data, filter)}
+            origin={origin}
+            onOpen={(a) => {
+              onChoice({ ...choice, channelIds: [a.channelId], productId: a.productId });
+              window.scrollTo?.(0, 0);
+            }}
+          />
         </div>
         <div className="row half">
           <Channels data={data} filter={filter} origin={originOf(rows, ['sales', 'plan'])} />
           <Stock data={data} filter={filter} origin={summary.inStockOrigin} />
         </div>
         <WhatIf data={data} rows={rows} origin={origin} />
-        <details>
+        <details id="how" tabIndex={-1}>
           <summary>How each figure is worked out</summary>
           <ul>
             <li>
@@ -211,16 +224,19 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
               <b>In stock:</b> the plain average of the in-stock figures entered.
             </li>
             <li>
-              <b>Sales per EGP 1 of ads:</b> all sales divided by ad spend, so it also counts sales that would
-              have come without ads.
+              <b>Sales per {money.currency} 1 of ads:</b> all sales divided by ad spend, so it also counts
+              sales that would have come without ads.
             </li>
             <li>
-              <b>Needs attention:</b> {percent(-LIMITS.behindPlan * 100)} or more behind plan, in stock under{' '}
-              {LIMITS.inStockPct}%, or margin under {percent(LIMITS.marginRate * 100)}.
+              <b>Needs attention:</b> {percent(-limits.behindPlan * 100)} or more behind plan, in stock under{' '}
+              {limits.inStockPct}%, or margin under {percent(limits.marginRate * 100)}.
             </li>
           </ul>
         </details>
-        <footer>Numbers stay in this browser. There is no account and no live link to the platforms.</footer>
+        <footer>
+          Numbers stay in this browser. There is no account and no live link to the platforms.{' '}
+          <a href="#guide">Read how it works</a>.
+        </footer>
       </main>
     </>
   );
@@ -228,88 +244,115 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
 
 const period = (f: Filter) => `Weeks of ${shortDate(f.from)} to ${longDate(f.to)}`;
 
-function headline(s: Summary, when: string): string {
+export function salesHeadline(money: MoneyFormat, s: Summary, when: string): string {
   if (s.sales === null) return 'No sales entered for this choice yet';
-  if (s.againstPlan === null) return `Sales are ${egp(s.sales)} ${when}`;
+  if (s.againstPlan === null) return `Sales are ${money.full(s.sales)} ${when}`;
   if (Math.abs(s.againstPlan) < 0.0005) return `Sales are on plan ${when}`;
   return `Sales are ${change(s.againstPlan).slice(1)} ${s.againstPlan < 0 ? 'below' : 'above'} plan ${when}`;
 }
 
 function Tiles({ data, filter, summary: s }: { data: Dataset; filter: Filter; summary: Summary }) {
+  const money = useMoney();
+  const limits = limitsOf(data);
   const up = growth(data, filter);
-  const tiles: { label: string; value: string; detail: string; origin: Origin; bad?: boolean }[] = [
+  const tiles: {
+    part: string;
+    label: string;
+    value: string;
+    detail: string;
+    origin: Origin;
+    bad?: boolean;
+  }[] = [
     {
+      part: 'weeks',
       label: 'Sales',
-      value: shortEgp(s.sales),
+      value: money.short(s.sales),
       detail: up === null ? 'No earlier period to compare' : `${change(up)} on the period before`,
       origin: s.salesOrigin,
     },
     {
+      part: 'channels',
       label: 'Against plan',
       value: change(s.againstPlan),
       detail:
         s.planGap === null
           ? 'Enter a plan to compare'
-          : `${egp(Math.abs(s.planGap))} ${s.planGap < 0 ? 'short' : 'over'}`,
+          : `${money.full(Math.abs(s.planGap))} ${s.planGap < 0 ? 'short' : 'over'}`,
       origin: s.planOrigin,
-      bad: (s.againstPlan ?? 0) <= LIMITS.behindPlan,
+      bad: (s.againstPlan ?? 0) <= limits.behindPlan,
     },
     {
+      part: 'channels',
       label: 'Margin after fees and ads',
       value: s.margin.rate === null ? NONE : percent(s.margin.rate * 100),
       detail: s.margin.missing.length
         ? `Add ${s.margin.missing.slice(0, 2).join(' and ')}`
         : s.margin.value === null
           ? 'Enter sales first'
-          : egp(s.margin.value),
+          : money.full(s.margin.value),
       origin: s.margin.origin,
-      bad: s.margin.rate !== null && s.margin.rate < LIMITS.marginRate,
+      bad: s.margin.rate !== null && s.margin.rate < limits.marginRate,
     },
     {
+      part: 'stock',
       label: 'In stock',
       value: percent(s.inStockPct),
       detail: 'average of what was entered',
       origin: s.inStockOrigin,
-      bad: s.inStockPct !== null && s.inStockPct < LIMITS.inStockPct,
+      bad: s.inStockPct !== null && s.inStockPct < limits.inStockPct,
     },
     {
-      label: 'Sales per EGP 1 of ads',
-      value: s.salesPerAd === null ? NONE : `EGP ${s.salesPerAd.toFixed(1)}`,
+      part: 'how',
+      label: `Sales per ${money.currency} 1 of ads`,
+      value: s.salesPerAd === null ? NONE : `${money.currency} ${s.salesPerAd.toFixed(1)}`,
       detail: 'all sales, not only from ads',
       origin: s.adOrigin,
     },
   ];
   return (
     <div className="kpis live">
-      {tiles.map((t) => (
-        <div key={t.label} data-kpi={t.label}>
-          <small>{t.label}</small>
-          <b className={t.bad ? 'dn' : undefined}>{t.value}</b>
-          <small>{t.detail}</small>
-          <OriginTag origin={t.origin} />
-        </div>
+      {tiles.map(({ origin, part, ...tile }) => (
+        <Tile key={tile.label} {...tile} onOpen={() => showPart(part)}>
+          <OriginTag origin={origin} />
+        </Tile>
       ))}
     </div>
   );
 }
 
-function Attention({ list, origin }: { list: Alert[]; origin: Origin }) {
+function Attention({
+  list,
+  origin,
+  onOpen,
+}: {
+  list: Alert[];
+  origin: Origin;
+  onOpen: (alert: Alert) => void;
+}) {
+  const money = useMoney();
   const say = (a: Alert) =>
     a.kind === 'plan'
-      ? `${change(a.value).slice(1)} behind plan, ${egp(a.size)}`
+      ? `${change(a.value).slice(1)} behind plan, ${money.full(a.size)}`
       : a.kind === 'stock'
         ? `in stock ${percent(a.value)}`
         : `margin is ${percent(a.value * 100)}`;
   return (
-    <Box title="Needs attention" sub="Most urgent first" side={<OriginTag origin={origin} />}>
+    <Box
+      title="Needs attention"
+      sub="Most urgent first. Press one to see only its numbers."
+      edit={<EditLink to="settings" what="when something needs attention" />}
+      side={<OriginTag origin={origin} />}
+    >
       {list.length ? (
         <ul className="list roomy">
           {list.slice(0, 7).map((a) => (
             <li key={a.kind + a.where}>
-              <span className="p" dir="auto">
-                {a.where}
-              </span>{' '}
-              {say(a)}
+              <button type="button" className="line-button" onClick={() => onOpen(a)}>
+                <span className="p" dir="auto">
+                  {a.where}
+                </span>{' '}
+                {say(a)}
+              </button>
             </li>
           ))}
           {list.length > 7 && <li className="none">and {list.length - 7} more</li>}
@@ -324,10 +367,12 @@ function Attention({ list, origin }: { list: Alert[]; origin: Origin }) {
 }
 
 function Channels({ data, filter, origin }: { data: Dataset; filter: Filter; origin: Origin }) {
+  const money = useMoney();
+  const limits = limitsOf(data);
   const list = byChannel(data, filter);
   const max = Math.max(1, ...list.flatMap((r) => [r.summary.sales ?? 0, r.plan ?? 0]));
   return (
-    <Box title="Channels" sub="Bar: sales. Line: plan." side={<OriginTag origin={origin} />}>
+    <Box id="channels" title="Channels" sub="Bar: sales. Line: plan." side={<OriginTag origin={origin} />}>
       <div className="scroll">
         <table className="channels">
           <thead>
@@ -348,8 +393,8 @@ function Channels({ data, filter, origin }: { data: Dataset; filter: Filter; ori
                     {plan !== null && <i style={{ left: `${(plan / max) * 100}%` }} />}
                   </p>
                 </td>
-                <td>{shortEgp(s.sales)}</td>
-                <td className={(s.againstPlan ?? 0) <= LIMITS.behindPlan ? 'dn' : undefined}>
+                <td>{money.short(s.sales)}</td>
+                <td className={(s.againstPlan ?? 0) <= limits.behindPlan ? 'dn' : undefined}>
                   {change(s.againstPlan)}
                 </td>
                 <td data-tip={s.margin.missing.length ? `Add ${s.margin.missing.join(', ')}` : undefined}>
@@ -365,11 +410,13 @@ function Channels({ data, filter, origin }: { data: Dataset; filter: Filter; ori
 }
 
 function Stock({ data, filter, origin }: { data: Dataset; filter: Filter; origin: Origin }) {
+  const limits = limitsOf(data);
   const grid = stockGrid(data, filter);
   return (
     <Box
+      id="stock"
       title="In stock"
-      sub={`By product and channel. Under ${LIMITS.inStockPct}% is marked.`}
+      sub={`By product and channel. Under ${limits.inStockPct}% is marked.`}
       side={<OriginTag origin={origin} />}
     >
       <div className="scroll">
@@ -391,7 +438,7 @@ function Stock({ data, filter, origin }: { data: Dataset; filter: Filter; origin
                   {line[0]?.product.name}
                 </th>
                 {line.map(({ channel, inStockPct: v }) => {
-                  const low = v !== null && v < LIMITS.inStockPct;
+                  const low = v !== null && v < limits.inStockPct;
                   return (
                     <td key={channel.id}>
                       <div className={v === null ? 'empty' : low ? 'low' : undefined}>
@@ -410,19 +457,12 @@ function Stock({ data, filter, origin }: { data: Dataset; filter: Filter; origin
   );
 }
 
-/** Marketplaces and apps where a rival was seen and Arise was not. */
-const OPEN_DOORS = PLACE_GROUPS.slice(0, 2)
-  .flatMap((g) => g.places)
-  .filter(isGap)
-  .map((p) => p.name);
-
-function WhatIf({ data, rows, origin }: { data: Dataset; rows: SalesRow[]; origin: Origin }) {
+export function WhatIf({ data, rows, origin }: { data: Dataset; rows: SalesRow[]; origin: Origin }) {
+  const money = useMoney();
   const start: Assumptions = { ...NO_CHANGE, inStockTarget: 95 };
   const [a, setA] = useState(start);
   const [doors, setDoors] = useState<string[]>([]);
-  const free = OPEN_DOORS.filter(
-    (name) => !data.channels.some((c) => c.name.toLowerCase() === name.toLowerCase()),
-  );
+  const free = openDoors(data);
   const chosen = doors.filter((d) => free.includes(d));
   const r = runScenario(data, rows, { ...a, newChannels: chosen.length });
   const set = (change: Partial<Assumptions>) => setA({ ...a, ...change });
@@ -508,7 +548,9 @@ function WhatIf({ data, rows, origin }: { data: Dataset; rows: SalesRow[]; origi
                 {name}
               </button>
             ))}
-            {!free.length && <p className="none">All of them are already among your channels.</p>}
+            {!free.length && (
+              <p className="none">No gaps noted. Add places under Market check to try this.</p>
+            )}
           </div>
           <label htmlFor="wi-share">
             Each one sells <output>{a.newChannelShare}%</output> of an average channel today
@@ -538,7 +580,9 @@ function WhatIf({ data, rows, origin }: { data: Dataset; rows: SalesRow[]; origi
                         />
                       </p>
                       <b>
-                        {total ? shortEgp(value) : `${value < 0 ? '−' : '+'}${shortEgp(Math.abs(value))}`}
+                        {total
+                          ? money.short(value)
+                          : `${value < 0 ? '−' : '+'}${money.short(Math.abs(value))}`}
                       </b>
                     </div>
                   ),
@@ -547,7 +591,7 @@ function WhatIf({ data, rows, origin }: { data: Dataset; rows: SalesRow[]; origi
                 <b>{change(r.after / r.before - 1)}</b> sales
                 {r.marginAfter !== null && r.marginBefore !== null && (
                   <>
-                    , and margin goes from {shortEgp(r.marginBefore)} to {shortEgp(r.marginAfter)}
+                    , and margin goes from {money.short(r.marginBefore)} to {money.short(r.marginAfter)}
                   </>
                 )}
               </p>

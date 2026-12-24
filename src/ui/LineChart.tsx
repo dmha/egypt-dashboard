@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { WeekPoint } from '../model/metrics';
 import { shortDate } from '../model/weeks';
-import { egp, shortEgp } from './format';
+import { useMoney } from './format';
 
 const HEIGHT = 260;
 const PAD = { left: 66, right: 54, top: 12, bottom: 28 };
@@ -15,6 +15,7 @@ export function axis(max: number): number[] {
 }
 
 export function LineChart({ points }: { points: WeekPoint[] }) {
+  const money = useMoney();
   const svg = useRef<SVGSVGElement>(null);
   const [width, setWidth] = useState(640);
   const [at, setAt] = useState<number | null>(null);
@@ -86,7 +87,7 @@ export function LineChart({ points }: { points: WeekPoint[] }) {
           <g key={t}>
             <line x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--rule)" />
             <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end">
-              {t ? shortEgp(t).replace('EGP ', '') : '0'}
+              {t ? money.bare(t) : '0'}
             </text>
           </g>
         ))}
@@ -135,7 +136,8 @@ export function LineChart({ points }: { points: WeekPoint[] }) {
       <p className="read" role="status">
         {point ? (
           <>
-            Week of {shortDate(point.week)}: sales <b>{egp(point.sales)}</b>, plan <b>{egp(point.plan)}</b>
+            Week of {shortDate(point.week)}: sales <b>{money.full(point.sales)}</b>, plan{' '}
+            <b>{money.full(point.plan)}</b>
           </>
         ) : (
           'Point at a week to read it'
