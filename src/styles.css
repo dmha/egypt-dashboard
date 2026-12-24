@@ -405,6 +405,9 @@ td {
 .grid tbody tr:not(.grp):hover td.gap {
   background: var(--tint);
 }
+.grid td:first-child {
+  padding-inline-end: 6px;
+}
 .grid tr.on td:first-child {
   font-weight: 600;
   color: var(--slate);
@@ -1842,7 +1845,7 @@ nav.lists {
   border: 0;
 }
 select.mark {
-  min-width: 118px;
+  min-width: 126px;
 }
 select.mark.seen {
   background: #e2f3e8;
