@@ -146,6 +146,15 @@ describe('lists as files', () => {
     expect(readSectionCsv(market, 'prices', 'a,b\n1,2').fatal).toContain('Place');
   });
 
+  it('leave the marks of a brand alone when the file has no column for it', () => {
+    const { lines } = readSectionCsv(market, 'places', 'Place,Kind of place,Arise\nJumia,Marketplaces,seen');
+    const jumia = applySection(data, 'places', lines, 'update').market.places.find(
+      (p) => p.name === 'Jumia',
+    )!;
+    const before = market.places.find((p) => p.name === 'Jumia')!;
+    expect(jumia.marks).toEqual({ ...before.marks, arise: 'seen' });
+  });
+
   it('match places by name, so searches and prices stay with them', () => {
     const { lines } = readSectionCsv(
       market,
