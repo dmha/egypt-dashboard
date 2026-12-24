@@ -1,6 +1,14 @@
 /** Every change to a dataset. Each function returns a new dataset and leaves the old one alone, which is what makes undo simple. */
-import { MEASURES, type Channel, type Dataset, type Measure, type Product, type SalesRow } from './types';
-import { addWeeks } from './weeks';
+import {
+  MEASURES,
+  type Channel,
+  type Dataset,
+  type Measure,
+  type Product,
+  type SalesRow,
+  type Settings,
+} from './types';
+import { addWeeks, parseDate, weekStart } from './weeks';
 
 /** A change that can't be made. The message is written for the person using the page. */
 export class EditError extends Error {}
@@ -33,7 +41,7 @@ export function newId(name: string, taken: readonly { id: string }[]): string {
   return id;
 }
 
-function checkName(name: string, others: readonly { name: string }[], what: string): string {
+export function checkName(name: string, others: readonly { name: string }[], what: string): string {
   const clean = name.trim().replace(/\s+/g, ' ');
   if (!clean) throw new EditError(`Give the ${what} a name.`);
   if (clean.length > NAME_LIMIT) throw new EditError(`Keep the name under ${NAME_LIMIT} characters.`);
@@ -180,4 +188,105 @@ export function clearNumbers(data: Dataset): Dataset {
       p.costSource === 'sample' ? { ...p, unitCost: null, costSource: 'own' } : p,
     ),
   };
+}
+
+export function updateSettings(data: Dataset, change: Partial<Settings>): Dataset {
+  const next = { ...data.settings, ...change };
+  next.title = next.title.trim();
+  if (!next.title) throw new EditError('Give the dashboard a name.');
+  if (next.title.length > NAME_LIMIT) throw new EditError(`Keep the name under ${NAME_LIMIT} characters.`);
+  next.currency = next.currency.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(next.currency))
+    throw new EditError('Write the currency as three letters, like EGP.');
+  if (parseDate(next.planStart) !== next.planStart) throw new EditError('Pick the first day of the plan.');
+  if (Object.values(next.limits).some((v) => !(v >= 0 && v <= 100)))
+    throw new EditError('Write a limit from 0 to 100.');
+  return { ...data, settings: next };
+}
+
+export interface NewDashboard {
+  brand: string;
+  currency: string;
+  rivals: string[];
+  channels: string[];
+  products: string[];
+}
+
+/** An empty dashboard for any brand. The channels also become the first places to check. */
+export function newDashboard(names: NewDashboard, today: string): Dataset {
+  const build = <T>(list: string[], what: string, make: (name: string, id: string) => T): T[] => {
+    const taken: { id: string; name: string }[] = [];
+    return list
+      .filter((n) => n.trim())
+      .map((text) => {
+        const name = checkName(text, taken, what);
+        const id = newId(name, taken);
+        taken.push({ id, name });
+        return make(name, id);
+      });
+  };
+  if (!names.brand.trim()) throw new EditError('Write the name of your brand.');
+  const by = 'own' as const;
+  const channels = build(names.channels, 'channel', (name, id) => ({
+    id,
+    name,
+    feePct: null,
+    feeSource: 'own' as const,
+    hidden: false,
+  }));
+  const products = build(names.products, 'product', (name, id) => ({
+    id,
+    name,
+    unitCost: null,
+    costSource: 'own' as const,
+  }));
+  if (!channels.length) throw new EditError('Write at least one channel you sell on.');
+  if (!products.length) throw new EditError('Write at least one product.');
+  const week = weekStart(today);
+  const empty: Dataset = {
+    schema: 2,
+    settings: {
+      title: names.brand.trim().slice(0, NAME_LIMIT),
+      currency: names.currency,
+      planStart: today,
+      limits: { behindPlan: 5, inStock: 85, margin: 10 },
+    },
+    market: {
+      brands: build([names.brand, ...names.rivals], 'brand', (name, id) => ({
+        id,
+        name,
+        compared: true,
+        by,
+      })),
+      places: channels.map(({ id, name }) => ({
+        id,
+        name,
+        group: 'Sales channels',
+        marks: {},
+        date: '',
+        note: '',
+        target: '',
+        by,
+      })),
+      searches: [],
+      prices: [],
+      packs: [],
+      ratings: [],
+      fixes: [],
+      moves: [],
+      phases: [1, 2, 3].map((n) => ({
+        id: `stage-${n}`,
+        name: `stage ${n}`,
+        from: n * 30 - 29,
+        to: n * 30,
+        by,
+      })),
+      notes: [],
+    },
+    weeks: [3, 2, 1, 0].map((n) => addWeeks(week, -n)),
+    channels,
+    products,
+    rows: [],
+  };
+  return updateSettings(empty, {});
 }

@@ -36,3 +36,12 @@ export function shortDate(iso: string): string {
 }
 
 export const longDate = (iso: string) => `${shortDate(iso)} ${iso.slice(0, 4)}`;
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Monday 4 Jan 2027 */
+export const weekdayDate = (iso: string) => `${DAYS[new Date(toTime(iso)).getUTCDay()]} ${longDate(iso)}`;
+
+/** Today where the person is, as YYYY-MM-DD. */
+export function today(now = new Date()): string {
+  return build(now.getFullYear(), now.getMonth() + 1, now.getDate())!;
+}

@@ -41,7 +41,7 @@ export function originOf(rows: readonly SalesRow[], measures: readonly Measure[]
 const join = (a: Origin, b: Origin): Origin => (a === 'none' ? b : b === 'none' || a === b ? a : 'mixed');
 
 export interface Margin {
-  /** EGP left after platform fees, product cost and ads. null when an input is missing. */
+  /** What is left after platform fees, product cost and ads. null when an input is missing. */
   value: number | null;
   /** The same, as a share of sales. */
   rate: number | null;
@@ -90,7 +90,7 @@ export interface Summary {
   /** Simple average of the in-stock figures entered. 0 to 100. */
   inStockPct: number | null;
   inStockOrigin: Origin;
-  /** Total sales for each EGP 1 of ads. Not only the sales that ads brought in. */
+  /** Total sales for each 1 of ad spend. Not only the sales that ads brought in. */
   salesPerAd: number | null;
   adOrigin: Origin;
 }
@@ -202,31 +202,42 @@ export function stockGrid(data: Dataset, filter: Filter): StockCell[][] {
     );
 }
 
-/** When a figure counts as needing attention. */
-export const LIMITS = { behindPlan: -0.05, inStockPct: 85, marginRate: 0.1 } as const;
+/** The limits from the settings, as the calculations use them. */
+export const limitsOf = ({ settings: { limits } }: Dataset) => ({
+  behindPlan: -limits.behindPlan / 100,
+  inStockPct: limits.inStock,
+  marginRate: limits.margin / 100,
+});
 
 export interface Alert {
   kind: 'plan' | 'stock' | 'margin';
+  channelId: string;
+  productId: string | null;
   where: string;
-  /** Used to put the most serious first, within EGP or points of its own kind. */
+  /** Used to put the most serious first, within money or points of its own kind. */
   size: number;
   value: number;
 }
 
 export function alerts(data: Dataset, filter: Filter): Alert[] {
   const list: Alert[] = [];
+  const limits = limitsOf(data);
   for (const { channel, summary } of byChannel(data, filter)) {
-    if (summary.againstPlan !== null && summary.againstPlan <= LIMITS.behindPlan) {
+    if (summary.againstPlan !== null && summary.againstPlan <= limits.behindPlan) {
       list.push({
         kind: 'plan',
+        channelId: channel.id,
+        productId: null,
         where: channel.name,
         value: summary.againstPlan,
         size: -(summary.planGap ?? 0),
       });
     }
-    if (summary.margin.rate !== null && summary.margin.rate < LIMITS.marginRate) {
+    if (summary.margin.rate !== null && summary.margin.rate < limits.marginRate) {
       list.push({
         kind: 'margin',
+        channelId: channel.id,
+        productId: null,
         where: channel.name,
         value: summary.margin.rate,
         size: 1 - summary.margin.rate,
@@ -234,9 +245,11 @@ export function alerts(data: Dataset, filter: Filter): Alert[] {
     }
   }
   for (const cell of stockGrid(data, filter).flat()) {
-    if (cell.inStockPct !== null && cell.inStockPct < LIMITS.inStockPct) {
+    if (cell.inStockPct !== null && cell.inStockPct < limits.inStockPct) {
       list.push({
         kind: 'stock',
+        channelId: cell.channel.id,
+        productId: cell.product.id,
         where: `${cell.product.name} on ${cell.channel.name}`,
         value: cell.inStockPct,
         size: 100 - cell.inStockPct,

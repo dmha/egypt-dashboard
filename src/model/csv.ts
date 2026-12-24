@@ -13,28 +13,32 @@ import {
 } from './types';
 import { addWeeks, parseDate, weekStart } from './weeks';
 
-export const COLUMNS = {
+const COLUMNS = {
   week: 'week',
   channel: 'channel',
   product: 'product',
-  sales: 'sales_egp',
-  plan: 'plan_egp',
+  sales: 'sales',
+  plan: 'plan',
   units: 'units',
   inStockPct: 'in_stock_pct',
-  adSpend: 'ad_spend_egp',
+  adSpend: 'ad_spend',
 } as const;
 type Column = keyof typeof COLUMNS;
+const MONEY: readonly Column[] = ['sales', 'plan', 'adSpend'];
+/** Money columns end in the currency, such as sales_egp. */
+const columnName = (column: Column, currency: string) =>
+  MONEY.includes(column) ? `${COLUMNS[column]}_${currency.toLowerCase()}` : COLUMNS[column];
 
 /** Other headings people use for the same thing. */
 const ALSO: Record<Column, string[]> = {
   week: ['date', 'day', 'week_start'],
   channel: ['platform', 'sales_channel', 'retailer'],
   product: ['item', 'sku', 'flavour', 'flavor', 'product_name'],
-  sales: ['sales', 'net_sales', 'revenue'],
-  plan: ['plan', 'target', 'budget'],
+  sales: ['net_sales', 'revenue'],
+  plan: ['target', 'budget'],
   units: ['qty', 'quantity', 'units_sold'],
   inStockPct: ['in_stock', 'availability', 'availability_pct'],
-  adSpend: ['ads', 'ad_spend', 'ads_egp'],
+  adSpend: ['ads'],
 };
 
 const MAX_ROWS = 50_000;
@@ -62,7 +66,7 @@ export interface ImportResult {
   combined: number;
 }
 
-const heading = (text: string) =>
+export const heading = (text: string) =>
   text
     .trim()
     .toLowerCase()
@@ -71,8 +75,14 @@ const heading = (text: string) =>
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
 
+/** Money columns may carry any currency, so sales, sales_egp and sales_aed are all sales. */
+const isColumn = (head: string, column: Column) =>
+  [head, ...(MONEY.includes(column) ? [head.replace(/_[a-z]{3}$/, '')] : [])].some(
+    (h) => h === COLUMNS[column] || ALSO[column].includes(h),
+  );
+
 /** Undoes the quote mark that toCsv adds in front of names a spreadsheet would run as a formula. */
-const readName = (text: string) =>
+export const readName = (text: string) =>
   text
     .trim()
     .replace(/^'(?=[=+\-@])/, '')
@@ -89,7 +99,7 @@ export function readSalesCsv(text: string): ImportResult {
   const heads = (lines[0] ?? []).map(heading);
   const at = {} as Record<Column, number>;
   for (const column of Object.keys(COLUMNS) as Column[]) {
-    at[column] = heads.findIndex((h) => h === COLUMNS[column] || ALSO[column].includes(h));
+    at[column] = heads.findIndex((h) => isColumn(h, column));
   }
   const missing = (['week', 'channel', 'product'] as const).filter((c) => at[c] < 0);
   if (missing.length) {
@@ -98,7 +108,7 @@ export function readSalesCsv(text: string): ImportResult {
     );
   }
   if (MEASURES.every((m) => at[m] < 0))
-    return fail('There is no column with numbers. Add sales_egp, or start from the template.');
+    return fail('There is no column with numbers. Add one called sales, or start from the template.');
   if (lines.length - 1 > MAX_ROWS)
     return fail(
       `This file has more than ${MAX_ROWS.toLocaleString('en')} lines. Split it into smaller files.`,
@@ -128,7 +138,7 @@ export function readSalesCsv(text: string): ImportResult {
     const values: Entry['values'] = {};
     for (const measure of MEASURES) {
       const number = parseNumber(cell(measure), isPercent(measure));
-      if (!number.ok) problems.push(`${COLUMNS[measure]} “${cell(measure)}” ${number.reason}`);
+      if (!number.ok) problems.push(`${heads[at[measure]]} “${cell(measure)}” ${number.reason}`);
       else if (number.value !== null) values[measure] = number.value;
     }
     if (!problems.length && !Object.keys(values).length) problems.push('there are no numbers on this line');
@@ -240,7 +250,7 @@ export function applyImport(
 
   const dates = [...entries.map((e) => e.week), ...(mode === 'update' ? data.weeks : [])].sort();
   return {
-    schema: 1,
+    ...data,
     weeks: weeksBetween(dates[0]!, dates.at(-1)!),
     channels,
     products,
@@ -249,7 +259,7 @@ export function applyImport(
 }
 
 /** A name that starts like a formula gets a quote mark, so a spreadsheet shows it as text. */
-const safeName = (name: string) => (/^[=+\-@]/.test(name) ? `'${name}` : name);
+export const safeName = (name: string) => (/^[=+\-@]/.test(name) ? `'${name}` : name);
 
 export function toCsv(data: Dataset): string {
   const channels = new Map(data.channels.map((c) => [c.id, c.name]));
@@ -258,7 +268,9 @@ export function toCsv(data: Dataset): string {
   return (
     Papa.unparse(
       {
-        fields: [COLUMNS.week, COLUMNS.channel, COLUMNS.product, ...MEASURES.map((m) => COLUMNS[m])],
+        fields: (['week', 'channel', 'product', ...MEASURES] as const).map((c) =>
+          columnName(c, data.settings.currency),
+        ),
         data: rows.map((r) => [
           r.week,
           safeName(channels.get(r.channelId) ?? ''),

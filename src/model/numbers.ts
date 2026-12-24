@@ -14,11 +14,11 @@ function plainDigits(text: string): string {
     .replace(/٪/g, '%');
 }
 
-/** Reads a number a person typed or a file holds. Empty is null, which is not the same as 0. */
+/** Reads a number, with or without a currency code, that a person typed or a file holds. Empty is null, which is not the same as 0. */
 export function parseNumber(text: string, percent = false): Parsed {
   let value = plainDigits(text).replace(/[\s\u00a0\u202f]/g, '');
   if (value === '' || value === '-') return { ok: true, value: null };
-  value = value.replace(/^EGP|EGP$/i, '');
+  value = value.replace(/^[a-z]{3}(?=[\d.])|(?<=\d)[a-z]{3}$/i, '');
   const hasSign = value.endsWith('%');
   if (hasSign && !percent) return { ok: false, reason: 'is a percentage, and this column takes amounts' };
   if (hasSign) value = value.slice(0, -1);

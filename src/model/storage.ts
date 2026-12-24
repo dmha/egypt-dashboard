@@ -3,6 +3,9 @@
  * shared database or an API can take the place of the browser by adding one
  * class here and passing it in from main.tsx.
  */
+import { START_SETTINGS, startMarket } from '../data/findings';
+import { readMarket } from './market';
+import { SECTIONS } from './sections';
 import { MEASURES, type Dataset, type Measure } from './types';
 import { parseDate, weekStart } from './weeks';
 
@@ -43,11 +46,32 @@ const isList = (v: unknown): v is Record<string, unknown>[] =>
   Array.isArray(v) && v.every((x) => typeof x === 'object' && x !== null);
 const unique = (list: unknown[]) => new Set(list).size === list.length;
 
+function isSettings(input: unknown): boolean {
+  if (typeof input !== 'object' || input === null) return false;
+  const s = input as Record<string, unknown>;
+  const limits = s.limits as Record<string, unknown> | null;
+  return (
+    isText(s.title) &&
+    typeof s.currency === 'string' &&
+    /^[A-Z]{3}$/.test(s.currency) &&
+    typeof s.planStart === 'string' &&
+    parseDate(s.planStart) === s.planStart &&
+    typeof limits === 'object' &&
+    limits !== null &&
+    ['behindPlan', 'inStock', 'margin'].every((k) => limits[k] !== null && isAmount(limits[k], 100))
+  );
+}
+
 /** Checks anything read from storage or a backup file before the page trusts it. null when it does not fit the model. */
 export function readDataset(input: unknown): Dataset | null {
   if (typeof input !== 'object' || input === null) return null;
-  const data = input as Record<string, unknown>;
-  if (data.schema !== 1 || !Array.isArray(data.weeks)) return null;
+  // The first version held only sales. Those stay, and the settings and findings start fresh.
+  const old = (input as { schema?: unknown }).schema === 1;
+  const data = (
+    old ? { ...input, schema: 2, settings: START_SETTINGS, market: startMarket() } : input
+  ) as Record<string, unknown>;
+  if (data.schema !== 2 || !Array.isArray(data.weeks)) return null;
+  if (!isSettings(data.settings) || !readMarket(data.market, SECTIONS)) return null;
   if (!isList(data.channels) || !isList(data.products) || !isList(data.rows)) return null;
   if (!data.channels.length || !data.products.length) return null;
 
@@ -86,6 +110,6 @@ export function readDataset(input: unknown): Dataset | null {
       r.own.every((m) => MEASURES.includes(m as Measure)),
   );
   return rowsFit && unique(data.rows.map((r) => `${r.week}|${r.channelId}|${r.productId}`))
-    ? (input as Dataset)
+    ? (data as unknown as Dataset)
     : null;
 }
