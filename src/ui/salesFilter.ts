@@ -12,12 +12,13 @@ export interface SalesFilter {
 
 export const START_FILTER: SalesFilter = { channelIds: null, productId: null, period: '4', from: '', to: '' };
 
-export const periodText = (period: SalesFilter['period']) =>
-  period === 'all'
-    ? 'over all weeks'
-    : period === 'custom'
-      ? 'in the weeks chosen'
-      : `over the last ${period} weeks`;
+/** The words after a headline. It counts the weeks there are, which can be fewer than were asked for. */
+export function periodText(data: Dataset, filter: Filter, period: SalesFilter['period']): string {
+  if (period === 'all') return 'over all weeks';
+  if (period === 'custom') return 'in the weeks chosen';
+  const weeks = data.weeks.filter((w) => w >= filter.from && w <= filter.to).length;
+  return weeks === 1 ? 'in the last week' : `over the last ${weeks} weeks`;
+}
 
 export function resolveFilter(data: Dataset, choice: SalesFilter): Filter {
   const first = data.weeks[0]!;

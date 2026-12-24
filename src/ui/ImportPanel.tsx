@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { applyImport, readSalesCsv, type ImportResult } from '../model/csv';
 import { sameName } from '../model/edit';
 import { readDataset } from '../model/storage';
@@ -15,12 +15,16 @@ interface Props {
 }
 
 export function ImportPanel({ data, onChange, onClose }: Props) {
+  const panel = useRef<HTMLElement>(null);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [problem, setProblem] = useState('');
   const [result, setResult] = useState<ImportResult | null>(null);
   const [mode, setMode] = useState<'replace' | 'update'>('replace');
   const [over, setOver] = useState(false);
+
+  // The Import button stays in view while the page scrolls, so the panel can open above what is on screen.
+  useEffect(() => panel.current?.scrollIntoView?.({ block: 'center' }), []);
 
   const read = (source: string, from: string) => {
     setName(from);
@@ -69,7 +73,7 @@ export function ImportPanel({ data, onChange, onClose }: Props) {
   const good = result?.entries.length ?? 0;
 
   return (
-    <section className="box import" aria-label="Import a file">
+    <section ref={panel} className="box import" aria-label="Import a file">
       <div className="head">
         <div>
           <h2>Import your numbers</h2>

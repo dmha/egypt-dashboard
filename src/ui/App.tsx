@@ -35,6 +35,13 @@ export function App({ store, saved }: { store: DataStore; saved: Dataset | null 
     return () => removeEventListener('hashchange', follow);
   }, []);
 
+  // A plain confirmation goes away by itself. A problem stays until it is closed.
+  useEffect(() => {
+    if (!note || note.problem) return;
+    const timer = setTimeout(() => setNote(null), 8000);
+    return () => clearTimeout(timer);
+  }, [note]);
+
   // Saves after a change, never on first load, so an untouched page leaves nothing behind.
   const touched = state.past.length > 0 || state.future.length > 0;
   useEffect(() => {

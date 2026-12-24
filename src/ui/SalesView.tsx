@@ -46,7 +46,7 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
             <p className="top">
               <OriginTag origin={origin} /> {period(filter)}
             </p>
-            <h1 aria-live="polite">{headline(summary, choice)}</h1>
+            <h1 aria-live="polite">{headline(summary, periodText(data, filter, choice.period))}</h1>
             {worst && results.length > 1 && (
               <p className="lead">
                 <span dir="auto">{worst.channel.name}</span> is furthest behind plan, by{' '}
@@ -228,8 +228,7 @@ export function SalesView({ data, choice, onChoice, filter }: Props) {
 
 const period = (f: Filter) => `Weeks of ${shortDate(f.from)} to ${longDate(f.to)}`;
 
-function headline(s: Summary, choice: SalesFilter): string {
-  const when = periodText(choice.period);
+function headline(s: Summary, when: string): string {
   if (s.sales === null) return 'No sales entered for this choice yet';
   if (s.againstPlan === null) return `Sales are ${egp(s.sales)} ${when}`;
   if (Math.abs(s.againstPlan) < 0.0005) return `Sales are on plan ${when}`;
