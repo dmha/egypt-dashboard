@@ -51,7 +51,7 @@ export const SECTIONS: Section[] = [
     fields: [
       { key: 'name', label: 'Place', type: 'text', required: true },
       { key: 'marks', label: 'Brands seen', type: 'marks' },
-      date,
+      { ...date, more: true },
       { key: 'group', label: 'Kind of place', type: 'text', required: true, more: true },
       { key: 'note', label: 'Note', type: 'text', more: true },
       { key: 'target', label: 'Target by the end of the plan', type: 'text', more: true },
