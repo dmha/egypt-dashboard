@@ -56,6 +56,8 @@ const importText = async (text: string) => {
 
 beforeEach(() => localStorage.clear());
 window.scrollTo = () => {};
+// Newer browsers return a promise from this, so the tests do too.
+Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as Element['scrollIntoView'];
 afterEach(cleanup);
 
 describe('market check', () => {
