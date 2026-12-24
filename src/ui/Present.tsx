@@ -26,7 +26,9 @@ export function Present({ data, step }: { data: Dataset; step: number }) {
     if (to >= 1 && to <= steps.length) location.hash = `#present/${to}`;
   };
 
-  useEffect(() => title.current?.focus({ preventScroll: true }), [at]);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+  }, [at]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;

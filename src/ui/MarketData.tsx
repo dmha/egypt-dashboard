@@ -534,7 +534,10 @@ function ListImport({
   const [result, setResult] = useState<SectionImport | null>(null);
   const [mode, setMode] = useState<'replace' | 'update'>('update');
   const panel = useRef<HTMLElement>(null);
-  useEffect(() => panel.current?.scrollIntoView?.({ block: 'center' }), []);
+  useEffect(() => {
+    // Some browsers return a promise here, which React must not take for a cleanup.
+    void panel.current?.scrollIntoView?.({ block: 'center' });
+  }, []);
   const good = result?.lines.length ?? 0;
   const lines = `${good} ${good === 1 ? 'line' : 'lines'}`;
   const show = (from: string, text: string, next: SectionImport | null) => {

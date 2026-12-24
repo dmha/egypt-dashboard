@@ -20,7 +20,10 @@ export function ImportPanel({ data, onChange, onClose }: Props) {
   const [mode, setMode] = useState<'replace' | 'update'>('replace');
 
   // The Import button stays in view while the page scrolls, so the panel can open above what is on screen.
-  useEffect(() => panel.current?.scrollIntoView?.({ block: 'center' }), []);
+  useEffect(() => {
+    // Some browsers return a promise here, which React must not take for a cleanup.
+    void panel.current?.scrollIntoView?.({ block: 'center' });
+  }, []);
 
   const read = (source: string, from: string) => {
     setName(from);
