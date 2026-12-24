@@ -163,8 +163,15 @@ export function readSectionCsv(market: Market, key: SectionKey, text: string): S
     }
     if (marks.length) {
       const found: Record<string, Mark> = {};
+      const before = market.places.find((p) => sameName(p.name, String(line.name ?? '')));
       for (const [brand, i] of marks) {
-        const word = i < 0 ? '' : (cells[i] ?? '').trim().toLowerCase();
+        if (i < 0) {
+          // The file says nothing about this brand, so what was noted stays.
+          const kept = before?.marks[brand.id];
+          if (kept) found[brand.id] = kept;
+          continue;
+        }
+        const word = (cells[i] ?? '').trim().toLowerCase();
         const mark = MARK_WORDS[word];
         if (mark === undefined)
           problems.push(`write seen, not found or not checked for ${brand.name}, not “${word}”`);
