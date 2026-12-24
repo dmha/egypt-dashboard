@@ -163,6 +163,9 @@ describe('importing', () => {
     await retype('Fee for Shop A, percent', '10');
     await retype('Unit cost of Tea, EGP', '40');
     await go('Sales');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Sales are 13.6% below plan over the last 2 weeks',
+    );
     expect(tile('Sales')).toContain('EGP 1,900');
     expect(tile('Against plan')).toContain('−13.6%');
     expect(tile('Margin after fees and ads')).toContain('EGP 750'); // 1710 - 760 - 200
