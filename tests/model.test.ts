@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { COUNTS, GAPS } from '../src/data/findings';
-import { sampleDataset } from '../src/data/sample';
+import { START_SETTINGS, startMarket } from '../src/data/findings';
+import { startDataset } from '../src/data/sample';
 import { applyImport, readSalesCsv, templateCsv, toCsv } from '../src/model/csv';
 import * as edit from '../src/model/edit';
 import { history, startHistory } from '../src/model/history';
@@ -21,7 +21,15 @@ import { BrowserStore, readDataset } from '../src/model/storage';
 import type { Dataset, Filter } from '../src/model/types';
 import { addWeeks, parseDate, weekStart } from '../src/model/weeks';
 
-const EMPTY: Dataset = { schema: 1, weeks: [], channels: [], products: [], rows: [] };
+const EMPTY: Dataset = {
+  schema: 2,
+  settings: START_SETTINGS,
+  market: startMarket(),
+  weeks: [],
+  channels: [],
+  products: [],
+  rows: [],
+};
 const load = (csv: string) => applyImport(EMPTY, readSalesCsv(csv).entries, 'replace');
 const all: Filter = { channelIds: null, productId: null, from: '2000-01-01', to: '2100-01-01' };
 
@@ -102,7 +110,7 @@ describe('figures', () => {
   });
 
   it('add up the same by week, by channel and in total on the sample', () => {
-    const data = sampleDataset();
+    const data = startDataset();
     const total = data.rows.reduce((t, r) => t + r.sales!, 0);
     expect(byWeek(data, all).reduce((t, w) => t + w.sales!, 0)).toBe(total);
     expect(byChannel(data, all).reduce((t, c) => t + c.summary.sales!, 0)).toBe(total);
@@ -112,7 +120,7 @@ describe('figures', () => {
 
 describe('the sample mark', () => {
   it('goes only for numbers the person entered', () => {
-    let data = sampleDataset();
+    let data = startDataset();
     const row = data.rows[0]!;
     expect(originOf(data.rows, ['sales'])).toBe('sample');
     data = edit.setCells(data, [
@@ -127,7 +135,7 @@ describe('the sample mark', () => {
 
   it('stays on the margin while fees or costs are still sample ones', () => {
     const data = applyImport(
-      sampleDataset(),
+      startDataset(),
       readSalesCsv('week,channel,product,sales,units\n2026-12-13,noon,Lemon,1500,10').entries,
       'replace',
     );
@@ -185,7 +193,7 @@ describe('changes', () => {
 
 describe('the sales file', () => {
   it('comes back the same after an export and an import', () => {
-    const data = sampleDataset();
+    const data = startDataset();
     const again = applyImport(EMPTY, readSalesCsv(toCsv(data)).entries, 'replace');
     const plain = (d: Dataset) =>
       d.rows.map(({ own: _own, ...r }) => r).sort((a, b) => edit.rowKey(a).localeCompare(edit.rowKey(b)));
@@ -324,7 +332,11 @@ describe('storage', () => {
   it('ignores anything that does not fit the model', async () => {
     const data = JSON.parse(JSON.stringify(small()));
     expect(readDataset(data)).not.toBeNull();
-    expect(readDataset({ ...data, schema: 2 })).toBeNull();
+    expect(readDataset({ ...data, schema: 3 })).toBeNull();
+    expect(readDataset({ ...data, settings: { ...data.settings, currency: '<b>' } })).toBeNull();
+    const [search] = data.market.searches;
+    const market = { ...data.market, searches: [{ ...search, placeId: 'gone' }] };
+    expect(readDataset({ ...data, market })).toBeNull();
     expect(readDataset({ ...data, rows: [{ ...data.rows[0], channelId: 'gone' }] })).toBeNull();
     expect(readDataset({ ...data, rows: [{ ...data.rows[0], sales: '<b>' }] })).toBeNull();
     localStorage.setItem('test2', '{broken');
@@ -332,14 +344,12 @@ describe('storage', () => {
   });
 });
 
-describe('findings', () => {
-  it('count to the figures in the headline', () => {
-    expect(COUNTS.map((c) => [c.seen, c.checked])).toEqual([
-      [5, 20],
-      [16, 20],
-      [11, 19],
-      [9, 20],
-    ]);
-    expect(GAPS).toHaveLength(14);
+describe('a dataset saved by the first version', () => {
+  it('keeps its sales and gets the settings and findings', () => {
+    const { settings: _settings, market: _market, ...data } = small();
+    const read = readDataset({ ...data, schema: 1 })!;
+    expect(read.rows).toEqual(data.rows);
+    expect(read.schema).toBe(2);
+    expect(read.market.places).toHaveLength(20);
   });
 });
