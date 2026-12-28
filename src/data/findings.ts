@@ -1,5 +1,5 @@
 /**
- * The findings the dashboard starts with: what was seen on public pages and apps on 23 and 24 December 2026.
+ * The findings the dashboard starts with: what was seen on public pages and apps from 23 to 28 December 2026.
  * They are ordinary data. The page can change, import, replace or empty every one of them, and nothing
  * outside this folder names a brand, a place or a price.
  */
@@ -14,6 +14,8 @@ export const START_SETTINGS: Settings = {
 
 const D23 = '2026-12-23';
 const D24 = '2026-12-24';
+const D27 = '2026-12-27';
+const D28 = '2026-12-28';
 const by = 'checked' as const;
 
 const BRANDS: Brand[] = [
@@ -85,10 +87,10 @@ const PLACES: Place[] = [
     'rabbit',
     'Rabbit',
     APPS,
-    'SS-S',
-    D24,
-    'Cairo. Arise: 4 flavours, 23 Dec. Limitless: 1 product, 24 Dec. Rival offers up to 40% off',
-    '95% availability, and a clear result from the single-sachet test',
+    'SSSS',
+    D27,
+    'Cairo. Arise: 4 flavours, 23 Dec. Limitless: 1 product, 24 Dec. LyteSpeed: 27 Dec. Rival offers up to 40% off',
+    '95% availability, and a clear result from the search ad test',
   ),
   place(
     'talabat-mart',
@@ -146,9 +148,9 @@ const search = (
 });
 
 const SEARCHES: Search[] = [
-  search('noon', 'electrolytes', D23, 'xAxAA'),
+  search('noon', 'electrolytes', D27, 'AAxxxxxxxxxxxA'),
   search('breadfast', 'electrolytes', D23, 'LLWWLWWLWWWA', { approx: true }),
-  search('rabbit', 'electrolyte', D24, 'WxxxA', { byRow: true }),
+  search('rabbit', 'electrolyte', D27, 'WWWWWWA'),
   search('noon-minutes', 'electrolyte', D24, 'W+WW+WW+D'),
   search('amazon-now', 'electrolyte', D24, '', { note: 'Limitless, LyteSpeed and Waterkind show' }),
   search('amazon-egypt', 'Arise', D23, 'L+A', { note: 'The Arise listings follow the ad' }),
@@ -229,19 +231,19 @@ const RATINGS: Rating[] = [
   rating('amazon-tangerine', 'amazon-egypt', 'arise', 'Arise Tangerine', 11, 5),
 ];
 
-const fix = (id: string, label: string, text: string, placeIds: string[], main = false): Fix => ({
+const fix = (id: string, label: string, text: string, placeIds: string[], main = false, date = D23): Fix => ({
   id,
   label,
   text,
   placeIds,
   main,
-  date: D23,
+  date,
   by,
 });
 const FIXES: Fix[] = [
   fix(
     'ages',
-    'Two ages, one product',
+    'Two ages, one flavour',
     'Tangerine says 3 years + on noon and 1 year + on Breadfast.',
     ['noon', 'breadfast'],
     true,
@@ -249,25 +251,19 @@ const FIXES: Fix[] = [
   fix('noon-pages', 'noon', 'Fruit Punch and Tangerine pages list only a shelf life.', ['noon'], true),
   fix('noon-arabic', 'noon', 'Two Arabic titles have wording errors.', ['noon']),
   fix('noon-hydration', 'noon', '“Hydration” does not bring up Arise on the first page.', ['noon']),
-  fix(
-    'amazon-titles',
-    'Amazon Egypt',
-    'Fruit Punch and Blue Raspberry titles leave out the brand.',
-    ['amazon-egypt'],
-    true,
-  ),
+  fix('amazon-titles', 'Amazon Egypt', 'Blue Raspberry is titled “Blueberry”.', ['amazon-egypt'], true, D28),
   fix('breadfast-title', 'Breadfast', 'The Blue Raspberry title is misspelled.', ['breadfast'], true),
   fix('breadfast-box', 'Breadfast', 'Blue Raspberry has a different box design from the other flavours.', [
     'breadfast',
   ]),
-  fix('b12', 'Brand site', 'Vitamin B12 is shown in mg. The pack picture shows mcg.', [], true),
+  fix('b12', 'Brand site', 'Vitamin B12 shows as 2.4 mg. The pack picture says 2.4 mcg.', [], true),
 ];
 
 /** What was seen behind each decision. */
 const WHY: Record<string, string> = {
   age: 'Tangerine says 3 years + on noon and 1 year + on Breadfast.',
   minutes: 'Five of the first six results are Waterkind, and three of those are paid ads.',
-  rabbit: 'The smallest Arise purchase there is a box at EGP 150. One Waterkind is EGP 36.75.',
+  rabbit: 'Waterkind fills the first six results. The smallest Arise purchase there is a box at EGP 150.',
 };
 const move = (
   id: string,
@@ -291,25 +287,41 @@ const move = (
 const MOVES: Move[] = [
   move('age', 'facts', 'Age advice', 'One checked answer on every picture', ['noon', 'breadfast'], 'wording'),
   move('noon-pages', 'facts', 'noon', 'Full pages in Arabic and English', ['noon']),
-  move('amazon-titles', 'facts', 'Amazon Egypt', '“Arise Zero” in every title', ['amazon-egypt']),
+  move('amazon-titles', 'facts', 'Amazon Egypt', 'Correct the flavour name and check every title', [
+    'amazon-egypt',
+  ]),
   move('site', 'facts', 'Brand site', 'Correct the age and vitamin facts', []),
-  move('breadfast', 'seen', 'Breadfast', 'Ask for a better place for “electrolytes”', ['breadfast']),
-  move('pharmacies', 'seen', 'Pharmacies', 'Pitch two chains or apps', []),
+  move(
+    'rabbit',
+    'seen',
+    'Rabbit',
+    'Test one week of search ads and give out samples',
+    ['rabbit'],
+    'ad budget',
+  ),
   move('ramadan', 'seen', 'Ramadan stock', 'Ready on noon, Breadfast and Rabbit by 25 January', [
     'noon',
     'breadfast',
     'rabbit',
   ]),
-  move('talabat', 'doors', 'talabat mart', 'Go live with two flavours', ['talabat-mart']),
+  move('pharmacies', 'seen', 'Pharmacies', 'Pitch two chains or apps', []),
+  move(
+    'breadfast',
+    'doors',
+    'Breadfast',
+    'Buy search ads if the Rabbit test pays back',
+    ['breadfast'],
+    'ad budget',
+  ),
+  move('talabat', 'doors', 'talabat mart', 'Agree a trial with two flavours', ['talabat-mart']),
   move(
     'minutes',
     'doors',
     'Noon Minutes',
-    'Go live with two flavours and a search ad',
+    'Agree a trial with two flavours and a search ad',
     ['noon-minutes'],
     'ad budget',
   ),
-  move('rabbit', 'doors', 'Rabbit', 'Rise in search and test a single sachet', ['rabbit'], 'margin'),
   move(
     'now',
     'later',
@@ -324,8 +336,8 @@ const MOVES: Move[] = [
 const NOTES = [
   '“Not found” means the brand did not show in the app, on the pages that opened, or in web searches of that shop.',
   'Apps show a different range by area: Amazon Egypt in New Cairo, Amazon Now in New Cairo and Maadi, talabat mart in Maadi, the others in Cairo.',
-  'Rabbit search, Noon Minutes, Amazon Now in Maadi and Elezaby Pharmacies were checked on 24 December, everything else on 23 December.',
-  'The Breadfast position is approximate. LyteSpeed on Rabbit is not checked yet.',
+  'Noon Minutes, Amazon Now in Maadi and Elezaby Pharmacies were checked on 24 December, the noon and Rabbit searches on 27 December, the Amazon title on 28 December, and everything else on 23 December.',
+  'The Breadfast position is approximate, and results move from day to day.',
   'LyteSpeed and Waterkind on Amazon Egypt, and all of Chefaa, were seen in web search results only.',
   'Servings differ in size and formula, so prices compare the cost to try, not equal products.',
   'The platforms’ buyers decide what goes live and when.',
@@ -343,7 +355,7 @@ export const startMarket = (): Market => ({
   phases: [
     { id: 'facts', name: 'fix the facts', from: 1, to: 14, by },
     { id: 'seen', name: 'get seen', from: 15, to: 45, by },
-    { id: 'doors', name: 'open new doors', from: 46, to: 90, by },
+    { id: 'doors', name: 'grow', from: 46, to: 90, by },
     { id: 'later', name: 'After the Amazon titles are fixed', from: null, to: null, by },
   ],
   notes: NOTES.map((text, i) => ({ id: `note-${i + 1}`, text, by })),
