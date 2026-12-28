@@ -251,7 +251,14 @@ const FIXES: Fix[] = [
   fix('noon-pages', 'noon', 'Fruit Punch and Tangerine pages list only a shelf life.', ['noon'], true),
   fix('noon-arabic', 'noon', 'Two Arabic titles have wording errors.', ['noon']),
   fix('noon-hydration', 'noon', '“Hydration” does not bring up Arise on the first page.', ['noon']),
-  fix('amazon-titles', 'Amazon Egypt', 'Blue Raspberry is titled “Blueberry”.', ['amazon-egypt'], true, D28),
+  fix(
+    'amazon-titles',
+    'Amazon Egypt',
+    'One title says “Blueberry”. The brand site has only Blue Raspberry.',
+    ['amazon-egypt'],
+    true,
+    D28,
+  ),
   fix('breadfast-title', 'Breadfast', 'The Blue Raspberry title is misspelled.', ['breadfast'], true),
   fix('breadfast-box', 'Breadfast', 'Blue Raspberry has a different box design from the other flavours.', [
     'breadfast',
@@ -287,7 +294,7 @@ const move = (
 const MOVES: Move[] = [
   move('age', 'facts', 'Age advice', 'One checked answer on every picture', ['noon', 'breadfast'], 'wording'),
   move('noon-pages', 'facts', 'noon', 'Full pages in Arabic and English', ['noon']),
-  move('amazon-titles', 'facts', 'Amazon Egypt', 'Correct the flavour name and check every title', [
+  move('amazon-titles', 'facts', 'Amazon Egypt', 'Settle the flavour names and check every title', [
     'amazon-egypt',
   ]),
   move('site', 'facts', 'Brand site', 'Correct the age and vitamin facts', []),
