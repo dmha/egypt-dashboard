@@ -244,7 +244,7 @@ describe('guide', () => {
   it('says where the numbers come from, and every link leads to a real page', async () => {
     await open('#guide');
     expect(document.body.textContent).toContain('Nothing here updates by itself.');
-    expect(document.body.textContent).toContain('collected that way, 23 Dec to 24 Dec 2026');
+    expect(document.body.textContent).toContain('collected that way, 23 Dec to 28 Dec 2026');
     await userEvent.click(screen.getByRole('button', { name: 'Your own market check' }));
     expect(document.activeElement?.id).toBe('g-market');
     const links = [...document.querySelectorAll<HTMLAnchorElement>('main a')].map((a) =>

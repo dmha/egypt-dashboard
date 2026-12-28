@@ -27,7 +27,7 @@ describe('the starting findings', () => {
     expect(tally(market).map((t) => [t.brand.name, t.seen, t.checked])).toEqual([
       ['Arise', 5, 20],
       ['Limitless', 16, 20],
-      ['LyteSpeed', 11, 19],
+      ['LyteSpeed', 12, 20],
       ['Waterkind', 9, 20],
     ]);
     expect(market.places.filter((p) => isGap(market, p))).toHaveLength(14);
@@ -36,9 +36,9 @@ describe('the starting findings', () => {
 
   it('say the right thing for each place', () => {
     const say = (id: string) => headline(market, place(data, id));
-    expect(say('noon')).toBe('On noon, the first Arise is 2nd for “electrolytes”');
+    expect(say('noon')).toBe('On noon, Arise comes first for “electrolytes”');
     expect(say('breadfast')).toBe('On Breadfast, the first Arise is about 12th for “electrolytes”');
-    expect(say('rabbit')).toBe('On Rabbit, the first Arise is in row 5 for “electrolyte”');
+    expect(say('rabbit')).toBe('On Rabbit, the first Arise is 7th for “electrolyte”');
     expect(say('amazon-egypt')).toBe('On Amazon Egypt, a paid Limitless ad comes before Arise for “Arise”');
     expect(say('talabat-mart')).toBe('On talabat mart, 3 rivals are sold and Arise was not found');
     expect(say('noon-minutes')).toBe('On Noon Minutes, Arise was not found, and Waterkind buys ads');
@@ -111,7 +111,7 @@ describe('changing the findings', () => {
 
   it('can turn the page round to a rival', () => {
     const next = makeMine(data, 'limitless');
-    expect(headline(next.market, null)).toBe('Limitless is in 16 of 20 places. LyteSpeed is in 11.');
+    expect(headline(next.market, null)).toBe('Limitless is in 16 of 20 places. LyteSpeed is in 12.');
     expect(positionText(next.market.searches[1]!, 'limitless')).toBe('About 1st, 2nd, 5th');
   });
 });
