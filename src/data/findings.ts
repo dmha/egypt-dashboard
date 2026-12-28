@@ -155,7 +155,7 @@ const SEARCHES: Search[] = [
   search('amazon-now', 'electrolyte', D24, '', { note: 'Limitless, LyteSpeed and Waterkind show' }),
   search('amazon-egypt', 'Arise', D23, 'L+A', { note: 'The Arise listings follow the ad' }),
   search('talabat-mart', 'Arise Zero', D23, '', {
-    note: 'No results. Limitless and Waterkind are sold in the app',
+    note: 'Maadi check: no results there. Limitless and Waterkind are sold in the app',
   }),
 ];
 
@@ -183,11 +183,11 @@ const PRICES: Price[] = [
   price('breadfast', 'limitless', 'Limitless Original', 29.17, D23),
   price('breadfast', 'waterkind', 'Waterkind sachets', 32.5, D23),
   price('rabbit', 'arise', 'Arise Zero', 30, D23),
-  price('rabbit', 'waterkind', 'Waterkind single', 36.75, D23),
+  price('rabbit', 'waterkind', 'Waterkind single sachet (trial price)', 36.75, D23),
   price('noon-minutes', 'limitless', 'Limitless Original', 26.96, D24),
-  price('noon-minutes', 'waterkind', 'Waterkind single', 36.75, D24),
+  price('noon-minutes', 'waterkind', 'Waterkind single sachet (trial price)', 36.75, D24),
   price('amazon-now', 'limitless', 'Limitless Original', 29.17, D24),
-  price('amazon-now', 'waterkind', 'Waterkind single', 37.38, D24),
+  price('amazon-now', 'waterkind', 'Waterkind single sachet (trial price)', 37.38, D24),
   price('amazon-egypt', 'arise', 'Arise Zero', 30, D23),
 ];
 
@@ -263,7 +263,7 @@ const FIXES: Fix[] = [
   fix('breadfast-box', 'Breadfast', 'Blue Raspberry has a different box design from the other flavours.', [
     'breadfast',
   ]),
-  fix('b12', 'Brand site', 'Vitamin B12 shows as 2.4 mg. The pack picture says 2.4 mcg.', [], true),
+  fix('b12', 'Pack facts', 'Vitamin B12 shows as 2.4 mg in one listing. The pack picture says 2.4 mcg.', [], true),
 ];
 
 /** What was seen behind each decision. */
@@ -297,12 +297,11 @@ const MOVES: Move[] = [
   move('amazon-titles', 'facts', 'Amazon Egypt', 'Settle the flavour names and check every title', [
     'amazon-egypt',
   ]),
-  move('site', 'facts', 'Brand site', 'Correct the age and vitamin facts', []),
   move(
     'rabbit',
     'seen',
     'Rabbit',
-    'Test one week of search ads and give out samples',
+    'Test search ads and give out samples, inside a stage budget of EGP 15–30k including page fixes',
     ['rabbit'],
     'ad budget',
   ),
@@ -311,16 +310,23 @@ const MOVES: Move[] = [
     'breadfast',
     'rabbit',
   ]),
-  move('pharmacies', 'seen', 'Pharmacies', 'Pitch two chains or apps', []),
+  move(
+    'pharmacies',
+    'seen',
+    'Pharmacies',
+    'Pitch Seif and Elezaby first, pilot branches only. Stage budget EGP 40–80k cash, excluding stock',
+    ['seif', 'elezaby-pharmacies'],
+    'listing terms',
+  ),
   move(
     'breadfast',
     'doors',
     'Breadfast',
-    'Buy search ads if the Rabbit test pays back',
+    'Buy search ads only if the Rabbit test pays back, capped inside the stage budget',
     ['breadfast'],
     'ad budget',
   ),
-  move('talabat', 'doors', 'talabat mart', 'Agree a trial with two flavours', ['talabat-mart']),
+  move('talabat', 'doors', 'talabat mart', 'Agree a trial with two flavours. With Noon Minutes, stage budget EGP 20–40k cash, excluding stock', ['talabat-mart']),
   move(
     'minutes',
     'doors',
@@ -341,6 +347,9 @@ const MOVES: Move[] = [
 ];
 
 const NOTES = [
+  'Cost plan: EGP 75–150k cash over 90 days, excluding stock, in three stages. Stage 1, fix and test: EGP 15–30k. Stage 2, talabat mart and Noon Minutes: EGP 20–40k. Stage 3, two pharmacy chains: EGP 40–80k. Each stage is conditional on the previous stage results.',
+  'These are planning budgets and negotiation caps, not platform quotes. The final figure for each door is confirmed with the buyer before any commitment. Stock is working capital, separate from fees.',
+  'Price view: per-serving prices and single-sachet trial prices are different comparisons. The single sachet is the cost of a first trial, not a serving price.',
   '“Not found” means the brand did not show in the app, on the pages that opened, or in web searches of that shop.',
   'Apps show a different range by area: Amazon Egypt in New Cairo, Amazon Now in New Cairo and Maadi, talabat mart in Maadi, the others in Cairo.',
   'Noon Minutes, Amazon Now in Maadi and Elezaby Pharmacies were checked on 24 December, the noon and Rabbit searches on 27 December, the Amazon title on 28 December, and everything else on 23 December.',
