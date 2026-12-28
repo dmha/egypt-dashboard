@@ -8,7 +8,7 @@ A dashboard for one consumer brand and its rivals across online shops and apps. 
 - **Guide:** what each page is for, where the numbers come from, and how to put in your own.
 - **Present:** the same data as a short walk, one point to a screen. The arrow keys move through it and Escape closes it.
 
-It starts with one example: findings about an electrolyte brand in Egypt, checked on public pages and apps on 23 and 24 December 2026, and **invented sample sales**. All of it lives in `src/data` and can be changed or replaced on the page. **Edit > Settings > Use it for another brand** starts an empty dashboard for any brand, rivals, channels, products and currency.
+It starts with one example: findings about an electrolyte brand in Egypt, checked on public pages and apps from 23 to 28 December 2026, and **invented sample sales**. All of it lives in `src/data` and can be changed or replaced on the page. **Edit > Settings > Use it for another brand** starts an empty dashboard for any brand, rivals, channels, products and currency.
 
 The first page opens on the decision the plan waits for and why it matters. Pressing any headline figure shows what is behind it.
 
